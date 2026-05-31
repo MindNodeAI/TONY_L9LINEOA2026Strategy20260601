@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 LINE OA 戰略互動解析儀表板 - TONY 老師</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked.js (解析 Markdown 為 HTML) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        
+        /* 聊天機器人可調整大小的設定 */
+        #chatbot-container {
+            resize: both;
+            overflow: hidden;
+            min-width: 320px;
+            min-height: 400px;
+            max-width: 90vw;
+            max-height: 90vh;
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Markdown 樣式覆蓋 */
+        .prose h1, .prose h2, .prose h3 { color: #1f2937; font-weight: bold; margin-top: 1em; margin-bottom: 0.5em; }
+        .prose h2 { border-bottom: 1px solid #e5e7eb; padding-bottom: 0.3em; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1em; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1em; }
+        .prose p { margin-bottom: 1em; line-height: 1.6; }
+        .prose strong { color: #111827; font-weight: 700; }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col h-screen overflow-hidden text-gray-800">
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- 左側導覽列 (將原本上方的功能全部整合至此，徹底解決頂部遮擋問題) -->
+        <aside class="w-72 bg-gray-900 text-white flex-shrink-0 flex flex-col shadow-2xl z-20 relative">
+            
+            <!-- 1. 平台 Logo 與標題 -->
+            <div class="p-5 border-b border-gray-800 bg-gray-950 flex flex-col items-center justify-center text-center shrink-0">
+                <div class="bg-white p-1.5 rounded-lg shadow-sm mb-3">
+                    <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" class="h-6 w-auto object-contain">
+                </div>
+                <h1 class="text-lg font-black text-green-400 tracking-tight leading-tight">2026 LINE OA<br>戰略實戰平台</h1>
+                <p class="text-[10px] text-gray-500 mt-2 font-medium">Deep Research Report by TONY STUDIO</p>
+            </div>
+
+            <!-- 2. TONY 顧問 Profile -->
+            <div class="p-4 border-b border-gray-800 bg-gradient-to-br from-green-900 to-gray-900 shrink-0">
+                <div class="flex items-center gap-3">
+                    <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" alt="TONY老師" class="w-12 h-12 rounded-full border-2 border-green-400 shadow-lg object-cover">
+                    <div>
+                        <h2 class="font-bold text-base">TONY 楊文澤</h2>
+                        <p class="text-green-300 text-xs font-medium">資深數位行銷科技顧問</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 導覽選單 -->
+            <nav class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1 bg-gray-900" id="nav-container">
+                <!-- 選單由 JS 動態生成 -->
+            </nav>
+            
+            <!-- 4. 底部設定區：API Key、備份與簡介 (絕對不會被遮擋的安全區) -->
+            <div class="p-4 bg-gray-950 border-t border-gray-800 space-y-3 shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.3)]">
+                
+                <!-- API Key Input -->
+                <div class="relative group">
+                    <div class="flex items-center bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 shadow-inner focus-within:ring-2 focus-within:ring-green-400 focus-within:border-green-400 transition-all cursor-text">
+                        <i class="fa-solid fa-key text-green-500 mr-2 text-xs"></i>
+                        <input type="password" id="api-key-input" placeholder="輸入 Gemini API Key..." 
+                               class="bg-transparent border-none outline-none text-sm w-full text-white placeholder-gray-500"
+                               onchange="saveApiKey(this.value)">
+                    </div>
+                    <!-- API 提示浮窗改往上長 (bottom-full) -->
+                    <div class="absolute bottom-full left-0 mb-2 w-64 bg-gray-800 p-4 rounded-xl shadow-2xl border border-gray-700 hidden group-hover:block text-xs z-[110]">
+                        <p class="text-gray-300 mb-3 leading-relaxed">本平台呼叫 Gemini 2.5 Pro 需使用您的專屬 API Key。Key 僅存於您的瀏覽器本地，安全無虞。</p>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-green-400 hover:text-green-300 hover:underline font-bold flex items-center">
+                            <i class="fa-solid fa-external-link-alt mr-2"></i> 點此免費獲取 API Key
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 雲端備份按鈕 -->
+                <div class="flex gap-2">
+                    <button onclick="exportAppData()" title="匯出備份 (JSON)" class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-download-alt text-green-400"></i> 匯出備份
+                    </button>
+                    <label title="載入備份 (JSON)" class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 m-0">
+                        <i class="fa-solid fa-cloud-upload-alt text-blue-400"></i> 載入資料
+                        <input type="file" id="import-data-input" accept=".json" class="hidden" onchange="importAppData(event)">
+                    </label>
+                </div>
+
+                <!-- Intro Button -->
+                <button onclick="switchTab('intro')" class="w-full py-2.5 bg-gradient-to-r from-green-700 to-green-600 hover:from-green-600 hover:to-green-500 rounded-lg text-sm font-bold text-white transition-colors flex items-center justify-center gap-2 shadow-md">
+                    <i class="fa-solid fa-id-card"></i> 認識 TONY 顧問
+                </button>
+            </div>
+        </aside>
+
+        <!-- 右側內容區 -->
+        <main class="flex-1 overflow-y-auto bg-gray-50 p-6 md:p-10 relative custom-scrollbar">
+            <div class="max-w-4xl mx-auto pb-20" id="main-content">
+                <!-- 內容由 JS 動態生成 -->
+            </div>
+        </main>
+    </div>
+
+    <footer class="bg-white border-t border-gray-200 py-2 px-4 text-center text-xs text-gray-500 shrink-0 z-20">
+        &copy; 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計. All Rights Reserved.
+    </footer>
+
+    <button id="chatbot-toggle-btn" onclick="toggleChatbot()" class="fixed bottom-10 right-10 bg-gradient-to-r from-gray-900 to-green-800 text-white p-4 rounded-full shadow-2xl hover:scale-105 transition-transform z-40 flex items-center justify-center border-2 border-green-500 group">
+        <i class="fa-solid fa-robot text-green-400 text-xl group-hover:animate-bounce"></i>
+        <span class="ml-2 font-bold">TONY 老師 AI 助理</span>
+    </button>
+
+    <div id="chatbot-container" class="fixed bottom-10 right-10 bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-gray-200 z-50 flex flex-col hidden transform transition-all duration-300 ease-in-out origin-bottom-right" style="width: 400px; height: 600px;">
+        <div class="bg-gradient-to-r from-gray-900 to-green-900 text-white p-4 flex justify-between items-center shrink-0 rounded-t-2xl cursor-move" id="chatbot-header">
+            <div class="flex items-center gap-2">
+                <div class="bg-green-500/20 p-1.5 rounded-lg"><i class="fa-solid fa-robot text-green-400"></i></div>
+                <div>
+                    <h3 class="font-bold text-sm">TONY 顧問 AI 助理</h3>
+                    <p class="text-[10px] text-green-200">Powered by Gemini 2.5 Pro</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportChatToWord()" title="匯出對話為 Word" class="hover:text-green-300 transition-colors"><i class="fa-solid fa-file-word"></i></button>
+                <button onclick="toggleChatbot()" class="hover:text-red-400 transition-colors"><i class="fa-solid fa-times"></i></button>
+            </div>
+        </div>
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 custom-scrollbar prose prose-sm max-w-none">
+            <!-- 對話內容 -->
+        </div>
+        <div class="p-3 bg-white border-t border-gray-100 shrink-0">
+            <div class="flex gap-2">
+                <textarea id="chat-input" rows="1" placeholder="請輸入您的問題..." class="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white resize-none" onkeydown="handleChatInputKeyDown(event)"></textarea>
+                <button onclick="sendChatMessage()" id="chat-send-btn" class="bg-green-600 text-white p-2 w-10 h-10 rounded-xl hover:bg-green-700 transition-colors shadow-md flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 全域變數與狀態 ---
+        let appState = {
+            activeTab: 'ch1',
+            chatHistory: [
+                { role: 'model', text: '你好！我是 TONY 老師的專屬 AI 助理（搭載 Gemini 2.5 Pro）。關於這份報告或您的品牌私域戰略，有什麼我可以幫忙的？' }
+            ],
+            tasks: {} // 儲存實作任務資料
+        };
+        let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
+        
+        // 系統提示詞
+        const systemPrompt = `你現在是資深數位行銷科技顧問「TONY 老師(楊文澤)」的專屬 AI 助理。
+        請用專業、權威、啟發性且親切友善的顧問語氣回答，並適時給出具體的行銷建議。
+        報告核心涵蓋：私域流量主導、官方帳號經濟學、AI分眾與40%封鎖率危機(IPT預測模型)、零斷點社群電商(LINE開店幫手)、AI Agent商務3A轉型、CDP與LTV飛輪、OMO體驗革命、遊戲化與情緒價值。`;
+
+        // 導覽列資料
+        const navItems = [
+            { id: 'ch1', icon: 'fa-chart-line', label: '1. 私域流量主導地位' },
+            { id: 'ch2', icon: 'fa-coins', label: '2. 官方帳號經濟學' },
+            { id: 'ch3', icon: 'fa-tags', label: '3. 封鎖率危機與 AI 分眾' },
+            { id: 'ch4', icon: 'fa-shopping-bag', label: '4. 零斷點社群電商' },
+            { id: 'ch5', icon: 'fa-microchip', label: '5. AI Agent 商務3A轉型' },
+            { id: 'ch6', icon: 'fa-database', label: '6. CDP 與 LTV 飛輪' },
+            { id: 'ch7', icon: 'fa-mobile-alt', label: '7. OMO 體驗革命' },
+            { id: 'ch8', icon: 'fa-gamepad', label: '8. 遊戲化與情緒價值' },
+            { id: 'conclusion', icon: 'fa-lightbulb', label: '戰略總結' },
+            { id: 'tasks', icon: 'fa-laptop-code', label: '🛠️ AI 戰略實作任務', isSpecial: true }
+        ];
+
+        // --- 初始化與事件監聽 ---
+        window.onload = () => {
+            document.getElementById('api-key-input').value = geminiApiKey;
+            loadAppData();
+            renderNav();
+            renderContent();
+            renderChatMessages();
+            makeDraggable(document.getElementById('chatbot-container'), document.getElementById('chatbot-header'));
+        };
+
+        // --- 核心邏輯：資料存取 ---
+        function saveApiKey(val) {
+            geminiApiKey = val.trim();
+            localStorage.setItem('gemini_api_key', geminiApiKey);
+        }
+
+        function saveAppData() {
+            localStorage.setItem('tony_app_data', JSON.stringify(appState));
+        }
+
+        function loadAppData() {
+            const saved = localStorage.getItem('tony_app_data');
+            if (saved) {
+                try { appState = JSON.parse(saved); } 
+                catch (e) { console.error("解析存檔失敗", e); }
+            }
+        }
+
+        function exportAppData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "tony_app_backup_" + new Date().getTime() + ".json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function importAppData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    appState = JSON.parse(e.target.result);
+                    saveAppData();
+                    renderNav();
+                    renderContent();
+                    renderChatMessages();
+                    alert("備份資料載入成功！");
+                } catch (err) {
+                    alert("無效的備份檔案！");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- UI 渲染邏輯 ---
+        function renderNav() {
+            const container = document.getElementById('nav-container');
+            container.innerHTML = navItems.map(item => `
+                <button onclick="switchTab('${item.id}')" 
+                    class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all ${
+                        appState.activeTab === item.id 
+                            ? (item.isSpecial ? 'bg-green-500 text-white shadow-md' : 'bg-gray-800 text-green-400 border-l-4 border-green-500') 
+                            : (item.isSpecial ? 'bg-gray-800 text-green-500 hover:bg-green-900/50' : 'text-gray-400 hover:bg-gray-800 hover:text-white')
+                    }">
+                    <i class="fa-solid ${item.icon} w-5 text-center"></i>
+                    ${item.label}
+                </button>
+            `).join('');
+        }
+
+        function switchTab(tabId) {
+            appState.activeTab = tabId;
+            saveAppData();
+            renderNav();
+            renderContent();
+            document.getElementById('main-content').parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderContent() {
+            const container = document.getElementById('main-content');
+            let html = '';
+
+            switch (appState.activeTab) {
+                case 'ch1': html = renderCh1(); break;
+                case 'ch2': html = renderCh2(); break;
+                case 'ch3': html = renderCh3(); break;
+                case 'ch4': html = renderCh4(); break;
+                case 'ch5': html = renderCh5(); break;
+                case 'ch6': html = renderCh6(); break;
+                case 'ch7': html = renderCh7(); break;
+                case 'ch8': html = renderCh8(); break;
+                case 'conclusion': html = renderConclusion(); break;
+                case 'intro': html = renderIntro(); break;
+                case 'tasks': html = renderTasks(); break;
+                default: html = '<p class="text-gray-500">選擇左側選單開始閱讀。</p>';
+            }
+            container.innerHTML = `<div class="animate-fade-in">${html}</div>`;
+        }
+
+        // --- 章節內容 HTML 模板生成函數 (精簡結構，包含完整文字重點) ---
+        function renderCh1() {
+            return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第一章：數位行銷典範轉移與私域流量的絕對主導地位</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div class="p-6 rounded-xl bg-red-50 border border-red-200 shadow-sm">
+                    <h4 class="text-sm font-bold text-red-800 mb-2">顧客獲取成本 (CAC)</h4>
+                    <div class="text-4xl font-black text-red-600 mb-2">+300%</div>
+                    <p class="text-xs text-red-700">過去三年內暴增，反映公域流量紅利徹底消失，訊號流失嚴重。</p>
+                </div>
+                <div class="p-6 rounded-xl bg-green-50 border border-green-200 shadow-sm">
+                    <h4 class="text-sm font-bold text-green-800 mb-2">台灣 LINE 滲透率</h4>
+                    <div class="text-4xl font-black text-green-600 mb-2">95.3%</div>
+                    <p class="text-xs text-green-700">每日平均開啟22次，涵蓋絕大多數上網人口，是最強私域核心樞紐。</p>
+                </div>
+                <div class="p-6 rounded-xl bg-blue-50 border border-blue-200 shadow-sm">
+                    <h4 class="text-sm font-bold text-blue-800 mb-2">LTV 成長潛力</h4>
+                    <div class="text-4xl font-black text-blue-600 mb-2">3x</div>
+                    <p class="text-xs text-blue-700">波士頓顧問集團(BCG)指出，有效運用第一方數據LTV可提升高達3倍。</p>
+                </div>
+            </div>
+            <div class="prose max-w-none text-gray-700 text-justify leading-relaxed">
+                <p>在 2026 年的宏觀數位行銷環境中，全球企業正面臨著前所未有的流量獲取與轉換挑戰。隨著全球隱私權法規（如歐盟一般資料保護規則 GDPR、加州消費者隱私法 CCPA）的全面落實，以及第三方 Cookie 的徹底退場，數位廣告生態系經歷了劇烈的<strong>「訊號流失」（Signal Loss）</strong>現象。傳統依賴第三方平台演算法進行精準投放的公域流量獲取模式，已逐漸喪失其成本效益。廣告演算法在缺乏跨站點追蹤數據的情況下，其精準度大幅下降，導致品牌必須投入數倍的行銷預算，才能在實時競價（Real-Time Bidding, RTB）的機制下，勉強觸及潛在消費者並猜測其購買意圖。</p>
+                <p>這種環境的變遷，直接反映在企業的財務報表與行銷績效指標上。根據市場數據分析，在過去短短三年內，單一顧客獲取成本（Customer Acquisition Cost, CAC）已經暴增了高達 300%。對於高度依賴線上流量的零售業、電子商務以及餐飲連鎖品牌而言，公域廣告投資的邊際效益正呈現快速遞減的趨勢。若企業無法及時調整戰略，將不可避免地陷入「花費更多預算卻換來更少轉換」的死亡螺旋之中。在台灣市場，網際網路的使用者滲透率已達到 95.3%，這意味著數位版圖的拓荒期已經宣告結束，市場正式進入零和博弈的存量競爭階段，再也無法輕易獲取未經開發的「人口紅利」流量。</p>
+                <p>在此背景下，企業的最高戰略指導原則已從「如何在外部平台投放廣告」轉向<strong>「如何建構並擁有自己的第一方數據資產」</strong>。波士頓顧問集團 (BCG) 的產業預測模型指出，能夠在 2026 年有效運用第一方數據進行超個人化溝通的企業，其營收成長潛力將達到一般企業的 2.5 倍，而顧客終身價值（Customer Lifetime Value, LTV）更可提升高達 3 倍之多。這使得「私域流量」不再僅是一個行銷流行語，而是企業數位護城河的基石。不同於在 Facebook 或 Google 等公域平台上「租用」版面，私域流量賦予了品牌對受眾的絕對擁有權，允許企業以極低的邊際成本，進行高頻次、雙向且深度的會員關係經營。</p>
+                <p>在台灣的私域流量生態系中，LINE 官方帳號（LINE Official Account, 簡稱 LINE OA）展現了無可取代的基礎設施級影響力。統計數據顯示，LINE 在台灣的市場滲透率高達 93% 至 94%，穩居社群與通訊工具使用率的榜首。更令人矚目的是其用戶黏著度，重度使用者每日開啟該應用程式的次數平均高達 22 次。如此高頻次的開啟率與廣泛的覆蓋率，使得 LINE OA 成為企業建構專屬流量池、實現顧客關係管理 (CRM) 以及推動會員資產化的最核心樞紐。在 2026 年，將 LINE OA 從單純的通訊軟體升級為具備商業變現能力的<strong>「口袋級應用程式」（Pocket-sized App-level solution）</strong> 已成為所有品牌推動數位轉型與營收增長的首要任務。</p>
+            </div>
+            `;
+        }
+
+        function renderCh2() {
+            return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第二章：官方帳號經濟學與計費結構的深度解析</h2>
+            <div class="prose max-w-none text-gray-700 mb-6">
+                <p>為了推動整個行銷生態圈從「盲目廣播」向「精準對話」轉型，同時滿足中大型企業對於進階商務應用的渴望，LINE在2025年至2026年間對其官方帳號的計費結構與功能模組進行了深度的重塑。其中，最具顛覆性的變革在於「聊天進階方案」(Advanced Chat Plan) 的推出，以及群發訊息費用與機制的階梯式重構。</p>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center"><i class="fa-solid fa-comments text-green-500 mr-2"></i>2.1 聊天進階方案 (Advanced Chat Plan) 的戰略意涵</h3>
+            <p class="text-gray-700 mb-4">於 2025 年 3 月 4 日正式上線的「聊天進階方案」，標誌著 LINE OA 在一對一客服與微觀數據收集能力的重大分水嶺。以下為加購前後的關鍵差異：</p>
+            <div class="overflow-x-auto mb-8 shadow-sm rounded-lg border border-gray-200">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-green-50 border-b border-green-200 text-green-800">
+                        <tr>
+                            <th class="p-3">功能檢視維度</th>
+                            <th class="p-3">基本方案 (未加購)</th>
+                            <th class="p-3 font-bold">聊天進階方案 (加購後)</th>
+                            <th class="p-3">商業影響與2026戰略考量</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 bg-white text-gray-700">
+                        <tr>
+                            <td class="p-3 font-bold">聊天紀錄留存時間</td>
+                            <td class="p-3">6個月</td>
+                            <td class="p-3 font-bold text-green-600 bg-green-50/30">1年</td>
+                            <td class="p-3">消費者的購買決策週期(如高單價保養品、汽車)往往超過半年。一年的留存期能確保客服人員擁有完整的歷史脈絡。</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 font-bold">聊天紀錄備份</td>
+                            <td class="p-3 text-red-500">不可</td>
+                            <td class="p-3 font-bold text-green-600 bg-green-50/30">可支援完整備份</td>
+                            <td class="p-3">確保企業第一方數據的安全性與災難復原能力，符合企業級資訊安全治理的要求。</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 font-bold">標籤使用數量</td>
+                            <td class="p-3">每聊天室1個<br>總計5個</td>
+                            <td class="p-3 font-bold text-green-600 bg-green-50/30">每聊天室10個<br>總計高達200個</td>
+                            <td class="p-3 text-red-600 font-bold">最核心的差異點！200個標籤上限允許品牌標記多維度的意圖(如「對抗老感興趣」、「需後續追蹤」)，是建構超個人化體驗的基石。</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4">2.2 訊息推播計費矩陣與財務最佳化策略</h3>
+            <p class="text-gray-700 mb-4">在主動推播上，LINE明確劃分了三個用量級距。這項調整的核心邏輯在於將「主動發送的訊息」視為一種需付費取得的稀缺資源，從而遏止無效的干擾性推播。</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="p-5 rounded-xl border border-gray-200 bg-white shadow-sm">
+                    <h4 class="font-bold text-gray-800">輕用量方案 (0元/月)</h4>
+                    <div class="text-2xl font-black text-gray-800 mt-2">200 則 <span class="text-xs text-gray-500 font-normal">(原500則)</span></div>
+                    <p class="text-sm text-gray-600 mt-2">不可加購。適合剛起步、僅以客服為主的微型品牌。</p>
+                </div>
+                <div class="p-5 rounded-xl border border-gray-200 bg-white shadow-sm">
+                    <h4 class="font-bold text-gray-800">中用量方案 (800元/月)</h4>
+                    <div class="text-2xl font-black text-gray-800 mt-2">3,000 則 <span class="text-xs text-gray-500 font-normal">(原4,000則)</span></div>
+                    <p class="text-sm text-gray-600 mt-2">不可加購。適合擁有一定會員基礎，以分眾精準推播為主的中小型電商。</p>
+                </div>
+                <div class="p-5 rounded-xl border-2 border-green-500 bg-green-50/30 shadow-md">
+                    <h4 class="font-bold text-green-800">高用量方案 (1,200元/月)</h4>
+                    <div class="text-2xl font-black text-green-600 mt-2">6,000 則 <span class="text-xs text-green-600/70 font-normal">(原25,000則)</span></div>
+                    <p class="text-sm text-gray-700 mt-2">可加購，單價依發送量階梯式遞減(最低自0.2元起)。適合高頻次互動的大型連鎖企業。</p>
+                </div>
+            </div>
+            
+            <div class="bg-blue-50 p-5 rounded-xl border border-blue-200 mb-8">
+                <h4 class="font-bold text-blue-800 mb-2">💡 財務最佳化黃金法則</h4>
+                <p class="text-sm text-blue-900 leading-relaxed">
+                    歡迎訊息、手動一對一回覆，以及<strong>系統自動回應訊息 (Auto-response) 皆不計入付費額度</strong>。2026年降低通訊成本的黃金法則在於：將過去依賴主動推播的資訊，巧妙轉移至自動回應與互動腳本之中。<br><br>
+                    例如，某品牌的高用量方案本月固定月費 1,200 元，因精準控制分眾 (Tag Segmentation) 降低「群發比例」，加購訊息僅產生 800 元，總費用控制在 2,000 元內，達成極佳的成本效益比。
+                </p>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4">2.3 帳號矩陣與產業別戰略定位</h3>
+            <div class="space-y-4">
+                <div class="p-4 border border-gray-200 rounded-lg bg-white flex gap-4">
+                    <div class="w-12 h-12 bg-gray-400 text-white rounded-full flex items-center justify-center shrink-0 font-bold"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div>
+                        <h4 class="font-bold text-gray-800">一般帳號 (灰盾)</h4>
+                        <p class="text-sm text-gray-600 mt-1">無法於 LINE 內搜尋。信任度最低。僅適合作為內部 MVP 測試或短期快閃活動的拋棄式帳號。不建議做為長期核心載體。</p>
+                    </div>
+                </div>
+                <div class="p-4 border border-blue-200 rounded-lg bg-blue-50/50 flex gap-4">
+                    <div class="w-12 h-12 bg-blue-500 text-white rounded-full flex items-center justify-center shrink-0 font-bold"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div>
+                        <h4 class="font-bold text-gray-800">認證帳號 (藍盾)</h4>
+                        <p class="text-sm text-gray-600 mt-1">需官方審核，可自由搜尋，解鎖進階訊息 API。成長期品牌與專業電商 (如母嬰、保養品) 標準配備。戰略重點在於必須搭配 API 串接實現初階分眾，經營長效 LTV 會員。</p>
+                    </div>
+                </div>
+                <div class="p-4 border border-green-300 rounded-lg bg-green-50 flex gap-4 shadow-sm">
+                    <div class="w-12 h-12 bg-green-500 text-white rounded-full flex items-center justify-center shrink-0 font-bold"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div>
+                        <h4 class="font-bold text-gray-800">企業贊助帳號 (綠盾)</h4>
+                        <p class="text-sm text-gray-600 mt-1">頂級信任度與企業級曝光。擁有最高層級 API 支援。適合大型零售超市/餐飲連鎖，專注與企業 ERP/CRM 深度整合，推動大規模行銷自動化處理即時預約與客流引導。</p>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderCh3() {
+            return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第三章：告別群發轟炸：封鎖率危機與 AI 分眾生存指南</h2>
+            
+            <div class="bg-red-50 border border-red-200 shadow-sm p-6 mb-8 rounded-2xl">
+                <h3 class="text-xl font-black text-red-800 mb-3 flex items-center"><i class="fa-solid fa-triangle-exclamation mr-2 text-2xl"></i> 3.1 「無差別群發」的毀滅性代價</h3>
+                <p class="text-gray-800 mb-4 leading-relaxed">回顧過去，許多品牌將 LINE OA 視為廉價擴音器。但在 2026 年，這種無差別的干擾行為直接觸發了消費者的防禦機制。根據行銷科技顧問公司 <strong>metabiz</strong> 的 2026 數位行銷報告，台灣零售業 LINE OA 平均封鎖率已攀升至驚人的 <strong>40%</strong>。這 40% 的流失不僅是名單縮減，更是真實財務資產的蒸發。</p>
+                
+                <div class="bg-white p-5 rounded-xl border border-red-100 shadow-inner">
+                    <h4 class="font-bold text-gray-900 mb-2 border-b border-gray-100 pb-2">🔥 財務災難深度試算：</h4>
+                    <ul class="space-y-2 text-gray-700 text-sm">
+                        <li><i class="fa-solid fa-money-bill-wave text-red-400 mr-2"></i>單月無差別群發花費：<span class="font-bold">40,000 元</span></li>
+                        <li><i class="fa-solid fa-user-xmark text-red-400 mr-2"></i>激怒消費者導致當月封鎖人數：<span class="font-bold">1,000 名</span></li>
+                        <li><i class="fa-solid fa-chart-line text-red-400 mr-2"></i>市場平均單一獲客成本 (CAC)：<span class="font-bold">100 元</span></li>
+                        <li class="text-red-600 font-black mt-3 pt-3 border-t border-red-100 bg-red-50/50 p-2 rounded">
+                            結論：不僅白白燒掉 4 萬推播費，更在同月銷毀了價值 100,000 元 (1,000 * 100) 的數位資產！這是一種「群發自殺」。
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">3.2 數據中台 (mHUB) 與動態標籤三層次</h3>
+                <p class="text-gray-700 mb-4">品牌必須導入具備多維度運算的「數據中台」，並依賴 API (Webhooks) 即時回傳建構動態標籤。2026 年最佳實踐將標籤分為三個遞進價值層級：</p>
+                <div class="space-y-4">
+                    <div class="p-5 bg-white border border-gray-200 rounded-xl shadow-sm flex gap-4">
+                        <div class="text-2xl font-black text-gray-300">01</div>
+                        <div>
+                            <span class="font-bold text-gray-800 text-lg">基礎價值層：屬性標籤 (Demographic Tags)</span>
+                            <p class="text-sm text-gray-600 mt-1">例如：#台北會員、#30-35歲女性。這是最傳統的靜態分類，無法反映「當下」需求，僅適合用於廣泛的地區性活動公告。</p>
+                        </div>
+                    </div>
+                    <div class="p-5 bg-white border border-gray-200 rounded-xl shadow-sm flex gap-4">
+                        <div class="text-2xl font-black text-gray-300">02</div>
+                        <div>
+                            <span class="font-bold text-gray-800 text-lg">中等價值層：靜態行為標籤 (Static Behavioral Tags)</span>
+                            <p class="text-sm text-gray-600 mt-1">例如：#瀏覽過A產品、#曾有一次實體消費。基於過去的單次歷史行為，具備初步意圖，適合應用於特定產品線的再行銷 (Retargeting) 或喚醒沉睡客。</p>
+                        </div>
+                    </div>
+                    <div class="p-5 bg-green-50 border border-green-400 rounded-xl shadow-md flex gap-4 relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-2 h-full bg-green-500"></div>
+                        <div class="text-2xl font-black text-green-300">03</div>
+                        <div>
+                            <span class="font-bold text-green-800 text-lg">最高價值層：動態行為標籤 (Dynamic Behavioral Tags)</span>
+                            <p class="text-sm text-gray-700 mt-1">例如：<strong>#過去7天未開啟任何訊息、#購物車高單價未結帳、#連續30天登入官網</strong>。具備極強的時間敏感度。能捕捉「微時刻 (Micro-moments)」，系統自動觸發無人工干預的高效轉換。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-900 text-white p-8 rounded-2xl shadow-xl">
+                <h3 class="text-xl font-bold text-green-400 mb-4 flex items-center"><i class="fa-solid fa-chart-pie mr-2"></i>3.3 IPT 模型預測與黃金回購期實戰</h3>
+                <p class="text-gray-300 mb-4 leading-relaxed">
+                    前沿 AI 系統將實體 POS、官網與 LINE 整合，AI 能針對每一位消費者運算其專屬的<strong>「購買間隔時間」（Inter-Purchase Time, 簡稱 IPT）</strong>。通勤族買咖啡黃金期是 24 小時，家庭大餐則是 30 天。最高指導原則：<strong>「只在對的時間說話，非黃金期保持絕對靜默」。</strong>
+                </p>
+                <div class="bg-white/10 p-5 rounded-xl border border-white/20">
+                    <h4 class="font-bold text-green-300 mb-3 text-lg border-b border-white/20 pb-2">🔥 實戰案例：20間實體分店連鎖火鍋品牌</h4>
+                    <p class="text-sm text-gray-200 mb-3"><strong>過去痛點：</strong>每週五固定群發「買一送一」，利潤稀釋且封鎖率每月攀升 3%。</p>
+                    <p class="text-sm text-gray-200 mb-3"><strong>導入 metabiz AI IPT 模型後重構腳本：</strong></p>
+                    <ul class="list-disc pl-6 text-sm space-y-2 mb-4 text-gray-300">
+                        <li><strong>單人客群：</strong>系統偵測超過 7 天未消費 ➔ 自動推播「加 10 元多一盤肉」小額激勵。</li>
+                        <li><strong>週末家庭客：</strong>偵測超過 45 天未消費 ➔ 才會在週五發送「兒童餐免費兌換券」。</li>
+                    </ul>
+                    <div class="bg-green-500 text-white font-black p-3 rounded-lg text-center shadow-lg">
+                        成效：總發送量減少 75%！封鎖率斷崖驟降至 0.2%！精準回購率逆勢提升 25%！
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderCh4() {
+             return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第四章：一站式社群電商與零斷點購物體驗</h2>
+            <div class="prose max-w-none text-gray-700 mb-6">
+                <p>在 2026 年，電子商務的戰場已從單純的「商品展示與價格競爭」，轉向「如何將消費者長時間留在自有流量池內，並提供無縫的消費體驗」。從 Facebook 到 Instagram 流量紅利見頂，「把流量留在自己手上」並走向「一站式 (One-stop)」與「零斷點 (Zero-Disruption)」已是最高共識。</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                <h3 class="text-xl font-bold text-green-700 mb-4">4.1 LINE「開店幫手」顛覆性的去中心化電商架構</h3>
+                <p class="text-gray-700 mb-6">解決傳統電商平台高昂建置費與沉重交易抽成。中高用量方案且具備統編的企業，可免費開啟專屬線上商店。將「社群互動、店面展示、客服、LINE Pay金流」無縫整合。</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 hover:shadow-md transition-shadow">
+                        <h4 class="font-bold text-gray-800 mb-2 flex items-center"><i class="fa-solid fa-arrow-trend-down mr-2 text-blue-500"></i> 品牌端：低摩擦經濟學</h4>
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            具備極具破壞性的<strong>「零平台交易手續費」</strong>。除了基本金流處理費外無抽成，是建立低成本、高毛利 D2C 管道的絕佳機會。型錄直接釘選首頁，打造「閱讀推播 ➔ 點擊 ➔ 完成下單」極短路徑。
+                        </p>
+                    </div>
+                    <div class="bg-green-50 p-6 rounded-xl border border-green-200 hover:shadow-md transition-shadow">
+                        <h4 class="font-bold text-gray-800 mb-2 flex items-center"><i class="fa-solid fa-bolt mr-2 text-yellow-500"></i> 消費者端：零斷點體驗</h4>
+                        <p class="text-sm text-gray-700 leading-relaxed">
+                            過去需跳轉外部瀏覽器、填寫繁瑣註冊資料。現在透過 <strong>LINE Auto-Login</strong> 瞬間識別免註冊；結帳一鍵喚起 <strong>LINE Pay</strong> 或綁定信用卡，全程不需離開通訊軟體，極大降低衝動型消費產業的猶豫期。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4 mt-8">4.2 直播帶貨、專屬賣場與 LTV 會員關係深化</h3>
+            <p class="text-gray-700 mb-6">2026 另一關鍵趨勢：不再追求「一次性賣出」，而是累積會重複消費的會員資產。在開店幫手生態中，客服與售後追蹤同樣在聊天視窗內完成，消費者詢問訂單進度不會中斷購物體驗，建立極強信任感。</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-6 border border-gray-200 bg-white rounded-xl shadow-sm">
+                    <h4 class="font-bold text-gray-900 text-lg flex items-center mb-3"><i class="fa-solid fa-video text-red-500 mr-2"></i> 直播帶貨 (Live Shopping) 常態化</h4>
+                    <p class="text-sm text-gray-600 leading-relaxed">不再只是娛樂，而是一鍵推播好友、即時解答疑慮的強大武器。直播畫面內建清晰商品清單，消費者能一邊與主持人互動，一邊點擊畫面直接完成結帳，<strong>完全不中斷觀看</strong>。後台數據能精準量化觀看次數、留言熱度與轉換率，優化未來腳本。</p>
+                </div>
+                <div class="p-6 border border-yellow-300 bg-yellow-50 rounded-xl shadow-sm">
+                    <h4 class="font-bold text-gray-900 text-lg flex items-center mb-3"><i class="fa-solid fa-crown text-yellow-600 mr-2"></i> 隱藏版 VIP 專屬賣場</h4>
+                    <p class="text-sm text-gray-700 leading-relaxed">針對不同顧客標籤與 LTV 層級，推播專屬的商品連結與獨家折扣。例如僅發送給 <strong>#年度高貢獻度VIP</strong>。這種基於權限的私密性操作刺激了尊榮感與回購意願，成功將一次性交易昇華為長期的忠誠度管理。</p>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderCh5() {
+             return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第五章：AI 代理 (AI Agents) 與商務溝通的 3A 轉型</h2>
+            <div class="prose max-w-none text-gray-700 mb-6">
+                <p>在 2026 年的技術版圖上，以 LLM、RAG 與 NLU 為核心的生成式 AI，已經跨越了單純的「內容輔助」階段，正式成為具備推理邏輯與執行能力的<strong>「行動代理人」(Action Agents 或 AI Agents)</strong>。LINE CONVERGE 2025 年會宣示未來將以 AI 為核心，推動科技、互動與共創進化。</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                <h3 class="text-xl font-bold text-green-700 mb-4">5.1 從關鍵字機器人到 AI 代理的跨越</h3>
+                <p class="text-gray-700 mb-4">傳統依賴關鍵字觸發的機器人無法理解真實語境，常淪為死板的「自動回話機」。2026 年的 AI 代理透過深度整合 NLU 技術，具備強大的意圖識別與情緒分析能力。</p>
+                
+                <div class="bg-blue-50 p-6 rounded-xl border border-blue-100 mb-6">
+                    <h4 class="font-bold text-blue-800 mb-2 flex items-center"><i class="fa-solid fa-brain mr-2"></i> 意圖識別實戰對比：</h4>
+                    <p class="text-sm text-blue-900 mb-2">當消費者輸入：<strong>「這雙鞋子穿起來腳跟會痛」</strong></p>
+                    <ul class="list-disc pl-5 text-sm text-blue-800 space-y-1">
+                        <li><strong>傳統關鍵字機器人：</strong>無法辨識，或回覆無關的鞋子型錄。</li>
+                        <li><strong>2026 AI 代理：</strong>精準分類為高情緒波動的「客訴/退換貨」事件，自動安撫消費者，將工單轉交真人客服，並主動生成退貨流程表單。</li>
+                    </ul>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700">
+                    <strong>實戰案例：</strong>傑思·愛德威 (JESS-ADWAYS) 協助「山海圳國家綠道」打造智慧 AI 導覽。能根據使用者的模糊需求客製化專屬行程推薦，在旅途中提供即時建議，將單向廣告轉為深度的「數位陪伴體驗」。
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-gray-800 mb-4 mt-8">5.2 漸強實驗室與「商業溝通 3A 轉型架構」</h3>
+            <p class="text-gray-700 mb-4">亞洲 AI 商務溝通領導品牌<strong>漸強實驗室 (Crescendo Lab)</strong> 提出了適用於 2026 年的 3A 轉型架構，提供企業從單點自動化邁向 AI 企業大腦的路徑：</p>
+            
+            <div class="space-y-4 mb-8">
+                <div class="p-5 border-l-4 border-blue-400 bg-white rounded-r-xl shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex justify-between items-start">
+                        <h4 class="font-bold text-gray-900 text-lg">1. 自動化 AI (Automatic AI)</h4>
+                        <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded font-bold">MAAC 平台</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2">核心在於消除重複工作，打破系統孤島。將 LINE、社群、簡訊、EDM 與電商深度串聯，自動化執行跨觸點的顧客旅程，實現超個人化行銷。</p>
+                </div>
+                <div class="p-5 border-l-4 border-indigo-500 bg-white rounded-r-xl shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex justify-between items-start">
+                        <h4 class="font-bold text-gray-900 text-lg">2. 代理型 AI (Agentic AI)</h4>
+                        <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded font-bold">CAAC 平台</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2">賦予 AI「自主行動」權限（Gartner預測2026有四成企業導入）。部署數位業務員，不僅被動回覆，更能主動識別意圖、導購協商，釋放前線人員生產力。</p>
+                </div>
+                <div class="p-5 border-l-4 border-green-500 bg-green-50 rounded-r-xl shadow-md border-y-green-100 border-r-green-100">
+                    <div class="flex justify-between items-start">
+                        <h4 class="font-bold text-green-900 text-lg">3. 可行動 AI (Actionable AI)</h4>
+                        <span class="text-xs bg-green-200 text-green-800 px-2 py-1 rounded font-bold">最高決策中樞</span>
+                    </div>
+                    <p class="text-sm text-green-800 mt-2">轉型最高層次。無人類介入下，全天候分析跨通路成效，自動調整行銷預算分配，並針對高流失風險客群自動觸發挽回機制，確保每一分資源投入最高 ROI 節點。</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-900 text-white p-8 rounded-2xl shadow-xl">
+                <h3 class="font-bold text-green-400 text-xl mb-3 flex items-center"><i class="fa-solid fa-magnifying-glass mr-2"></i>5.3 搜尋引擎演進與 GEO 崛起</h3>
+                <p class="text-gray-300 text-sm mb-4 leading-relaxed">
+                    SHOPLINE 2026 AI 零售趨勢報告指出，傳統依賴點擊的 SEO 模式正被「答案取代連結」的 AI 零點擊搜尋侵蝕，部分品牌網站自然流量暴跌近 30%。
+                </p>
+                <div class="bg-white/10 p-4 rounded-lg border border-white/20">
+                    <h4 class="font-bold text-white mb-2">戰略佈局：生成式引擎最佳化 (GEO)</h4>
+                    <p class="text-gray-300 text-sm">品牌需透過 SHOPLINE 提出的 <strong>MCP (Model Context Protocol)</strong> 標準，讓底層商品、庫存與優惠資訊能以結構化方式被 ChatGPT、Gemini 及 LINE 內部 AI 代理正確引用。唯有如此，才能在未來的 AI 對話視窗中搶佔推薦曝光。</p>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderCh6() {
+            return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第六章：全通路數據中台 (CDP) 整合與 LTV 飛輪效應</h2>
+            <div class="prose max-w-none text-gray-700 mb-6">
+                <p>支撐精準行銷與 AI 自動化運作的核心大腦是全通路顧客數據平台 (Customer Data Platform, CDP)。透過 LINE 提供的 Messaging API、Webhooks 與 LIFF，企業必須將 LINE OA 視為平台即服務 (PaaS)，與內部 ERP/CDP 進行雙向數據同步。</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200 mb-8">
+                <h3 class="text-xl font-bold text-green-700 mb-6">6.1 領先技術生態圈的實踐</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="border border-blue-200 bg-blue-50 p-6 rounded-xl">
+                        <h4 class="font-bold text-blue-900 mb-3 flex items-center"><i class="fa-solid fa-globe mr-2"></i>beBit TECH OmniSegment CDP</h4>
+                        <p class="text-sm text-blue-800 font-bold mb-2">案例：日本女裝 Honeys (800實體店, 千萬會員)</p>
+                        <p class="text-sm text-blue-900 leading-relaxed">將網頁、實體、Email、SMS 與 LINE 整合為 360 度單一視角。AI 智慧推薦模組將足跡轉化為即時購買機率訊號，在顧客最偏好時間/渠道發送訊息。大規模實現廢棄購物車挽回與沉睡客喚醒，大幅提升 LTV。</p>
+                    </div>
+                    <div class="border border-indigo-200 bg-indigo-50 p-6 rounded-xl">
+                        <h4 class="font-bold text-indigo-900 mb-3 flex items-center"><i class="fa-solid fa-chart-line mr-2"></i>漸強實驗室 (Crescendo Lab)</h4>
+                        <p class="text-sm text-indigo-900 leading-relaxed">提供模組化方案。深度整合 GA4 數據與電商目錄，後台直觀檢視線上成效歸因報告 (Performance Attribution)。計費採<strong>「月活躍聯絡人(MAC)」</strong>，不對封鎖或沉睡名單收費。並支援低成本的「通知型訊息」傳遞訂單狀態。</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                    <h4 class="font-black text-gray-900 mb-4 text-lg border-b border-gray-200 pb-2">🔄 基於 LTV 導向的自動化旅程腳本</h4>
+                    <div class="space-y-4">
+                        <div class="flex gap-4 items-center bg-white p-4 rounded-lg shadow-sm">
+                            <div class="text-2xl font-black text-gray-300">01</div>
+                            <div><span class="font-bold text-gray-800">覺察/初識期 (Awareness)：</span>運用互動問答歡迎訊息，瞬間為顧客興趣貼上標籤。</div>
+                        </div>
+                        <div class="flex gap-4 items-center bg-white p-4 rounded-lg shadow-sm">
+                            <div class="text-2xl font-black text-gray-300">02</div>
+                            <div><span class="font-bold text-gray-800">興趣/考慮期 (Interest)：</span>根據標籤，系統自動推播相關產品教學或內容培育，穩步建立信任。</div>
+                        </div>
+                        <div class="flex gap-4 items-center bg-white p-4 rounded-lg shadow-sm">
+                            <div class="text-2xl font-black text-gray-300">03</div>
+                            <div><span class="font-bold text-gray-800">轉換/行動期 (Action)：</span>針對動態標籤 (如未結帳購物車) 自動觸發挽回腳本，提供限時誘因推動最後一哩路。</div>
+                        </div>
+                        <div class="flex gap-4 items-center bg-green-50 border border-green-200 p-4 rounded-lg shadow-sm">
+                            <div class="text-2xl font-black text-green-500">04</div>
+                            <div><span class="font-bold text-green-800">忠誠/維護期 (Loyalty)：</span>針對高 LTV 客群，啟動專屬生日或 VIP 升等腳本，驅動品牌飛輪效應。</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 text-white p-8 rounded-2xl shadow-xl">
+                <h3 class="font-bold text-green-400 text-xl mb-4 flex items-center"><i class="fa-solid fa-bullseye mr-2"></i>6.2 廣告生態整合與公私域閉環</h3>
+                <p class="text-gray-300 mb-4 text-sm leading-relaxed">2026 戰略強調將 LINE Ads Platform (LAP) 與官方帳號無縫整合，形成從公域到私域，再反哺公域的閉環。LINE 亦積極與 Google Cloud 合作，加速 Data Hub 與 LAP AI Agents 佈局。</p>
+                <ul class="space-y-3 text-sm text-gray-200">
+                    <li class="flex items-start gap-2"><i class="fa-solid fa-check text-green-400 mt-1"></i><div><strong>加好友廣告 (Acquisition)：</strong>將公域流量直接導入 OA 私域，完成流量初步資產化。</div></li>
+                    <li class="flex items-start gap-2"><i class="fa-solid fa-check text-green-400 mt-1"></i><div><strong>精準再行銷 (Retargeting)：</strong>針對官網/APP 棄單者投放廣告，將帶有強烈意圖的流量導回私域一對一推播，極大化轉換。</div></li>
+                    <li class="flex items-start gap-2"><i class="fa-solid fa-check text-green-400 mt-1"></i><div><strong>深層追蹤 (LINE Tag)：</strong>追蹤廣告點擊後的深層網頁行為 (瀏覽深度、加購物車)，作為優化 ROAS 的錨點。</div></li>
+                    <li class="flex items-start gap-2 mt-4 pt-4 border-t border-gray-600"><i class="fa-solid fa-trophy text-yellow-400 mt-1"></i><div class="text-gray-400 italic">案例：「林山農選」參與 LINE 商家俱樂部小編創意營，憑藉紮實實作奪得 LINE Biz Awards 2025 金獎。</div></li>
+                </ul>
+            </div>
+            `;
+        }
+
+        function renderCh7() {
+            return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第七章：虛實共生 (OMO) 與體驗革命的深度融合</h2>
+            <div class="prose max-w-none text-gray-700 mb-8">
+                <p>在 2026 年，數位與實體世界 (Online and Offline) 的界線已經徹底消弭。LINE 生態系正在主導一場名為「虛實共生」的 OMO 體驗革命，協助品牌將線下的實體人流，低摩擦地轉化為線上的數位資產。</p>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border-t-4 border-green-500 relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 text-green-50 opacity-50 text-9xl"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center mb-4">
+                            <div class="bg-green-100 w-14 h-14 rounded-full flex items-center justify-center mr-4 shadow-inner">
+                                <i class="fa-solid fa-mobile-screen-button text-2xl text-green-600"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-900">7.1 LINE MINI App：超級口袋應用</h3>
+                        </div>
+                        <p class="text-gray-700 mb-4 leading-relaxed">解決傳統 Native App 高下載門檻與駭人移除率的痛點。MINI App 運行於 LINE 框架中，具備<strong>「免下載、即開即用」</strong>的革命性優勢。2025 年 Q4 生態全面開放自由開發，並推出「MINI Home」。在 2026 年，它已成為品牌收斂實體消費者輪廓、數位會員卡展示、線上點餐預約等服務的最核心載體。</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border-t-4 border-blue-500 relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 text-blue-50 opacity-50 text-9xl"><i class="fa-solid fa-wifi"></i></div>
+                    <div class="relative z-10">
+                        <div class="flex items-center mb-4">
+                            <div class="bg-blue-100 w-14 h-14 rounded-full flex items-center justify-center mr-4 shadow-inner">
+                                <i class="fa-solid fa-wifi text-2xl text-blue-600"></i>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-900">7.2 LINE Touch 與硬體感應最後一哩路</h3>
+                        </div>
+                        <p class="text-gray-700 mb-4 leading-relaxed">預計 2026 上半年推出的專屬實體感應裝置，重新定義店內互動。結帳時手機靠近裝置，瞬間喚醒數位會員卡、啟動 MINI App 或領取優惠。<strong>徹底消除掃描 QR Code 或輸入電話號碼的不便</strong>，極大化實體流量向線上私域轉移的效率。</p>
+                        
+                        <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 mt-6">
+                            <h4 class="text-gray-900 font-bold mb-3 flex items-center"><i class="fa-solid fa-store mr-2 text-indigo-500"></i> OMO 虛實融合實戰案例：</h4>
+                            <ul class="space-y-3 text-sm text-gray-700">
+                                <li><strong>日本服飾品牌 (傑思·愛德威協助)：</strong>運用實體門市動線引導，搭配 LINE 表情貼與貼圖作為獎勵誘因，成功將過路客轉化為線上 OA 數位資產，建構接觸到留存的完整迴圈。</li>
+                                <li><strong>運動品牌迪卡儂 (Decathlon)：</strong>跨界合作啦啦隊女孩。結合線上 OA 話題操作與線下門市實體活動，以「應援經濟」引爆夏季運動商機，展現 OMO 佈局創造爆發性業績的潛力。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderCh8() {
+            return `
+            <h2 class="text-3xl font-black text-gray-900 border-b-2 border-green-500 pb-2 mb-6">第八章：突破流量瓶頸：遊戲化互動與情緒價值</h2>
+            <div class="prose max-w-none text-gray-700 mb-6">
+                <p>在技術日新月異的同時，行銷底層邏輯仍是人際溝通。台灣消費者平均加入高達 60 個官方帳號。在擁擠的通知版面中，傳統「叫賣式」推銷已無法吸引目光。2026 年領先品牌深知，行銷不能只有折扣，必須提供不可替代的<strong>「情緒價值 (Emotional Value)」</strong>，成為陪伴消費者的數位好友。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-8 bg-yellow-50 border border-yellow-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
+                    <h3 class="text-xl font-bold text-yellow-900 mb-4 flex items-center"><i class="fa-solid fa-gamepad text-2xl mr-3 text-yellow-600"></i>8.1 遊戲化驅動高效參與</h3>
+                    <p class="text-sm text-yellow-800 mb-4 leading-relaxed">在封閉生態中，將枯燥行銷包裝為具挑戰與獎勵的互動遊戲，能有效延長停留時間並降低封鎖率。</p>
+                    <div class="bg-white p-5 rounded-xl text-sm shadow-inner border border-yellow-100 space-y-4 text-gray-700">
+                        <div>
+                            <span class="font-black text-gray-900 block mb-1">全家便利商店「貪財蛇」：</span>
+                            傑思·愛德威協助建置，結合排行榜與實質折扣。創造 <strong>136% 驚人好友成長率</strong>，壓低封鎖率並成功將線上熱潮導流至實體店鋪業績。
+                        </div>
+                        <div>
+                            <span class="font-black text-gray-900 block mb-1">Brooks Brothers：</span>
+                            運用活動貼圖結合 MGM (Member-Get-Member 好友分享) 機制，打造高效招募新會員並驅動實體門市轉換的成長引擎。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 bg-purple-50 border border-purple-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
+                    <h3 class="text-xl font-bold text-purple-900 mb-4 flex items-center"><i class="fa-solid fa-masks-theater text-2xl mr-3 text-purple-600"></i>8.2 IP 跨界與世代情感連結</h3>
+                    <p class="text-sm text-purple-800 mb-4 leading-relaxed">嚴肅屬性產業 (如金融) 透過 IP 授權注入溫度，拉近與年輕世代的距離。</p>
+                    <div class="bg-white p-5 rounded-xl text-sm shadow-inner border border-purple-100 space-y-4 text-gray-700">
+                        <div>
+                            <span class="font-black text-gray-900 block mb-1">臺灣企銀 x 爽爽貓：</span>
+                            推出專屬貼圖與互動遊戲，軟化嚴肅金融形象，加深認同感並大幅降低 OA 封鎖率。
+                        </div>
+                        <div>
+                            <span class="font-black text-gray-900 block mb-1">黑松「時光地圖」：</span>
+                            透過線上線下互動，將集體回憶轉化為深刻共鳴，形塑跨世代共感行銷新典範。
+                        </div>
+                        <div>
+                            <span class="font-black text-gray-900 block mb-1">LINE 投資在地 IP 生態：</span>
+                            選秀節目《SCOOL》獲金鐘肯定、紀錄片《沈睡的水下巨人》入圍大獎。結合應用程式內付款與分潤，打造共享營收的開放內容生態圈。
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderConclusion() {
+            return `
+            <div class="bg-gradient-to-br from-gray-900 via-green-900 to-black p-10 md:p-12 rounded-[2rem] text-white shadow-2xl relative overflow-hidden">
+                <!-- 裝飾背景圖案 -->
+                <div class="absolute top-0 right-0 w-64 h-64 bg-green-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
+                <div class="absolute bottom-0 left-0 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-1000"></div>
+
+                <div class="relative z-10">
+                    <h2 class="text-4xl font-black mb-6 border-b border-white/20 pb-4 inline-block"><i class="fa-solid fa-flag-checkered mr-3"></i>結論與前瞻性戰略建議</h2>
+                    <p class="text-green-100 text-lg mb-10 leading-relaxed font-medium">
+                        總結 2026 年 LINE 官方帳號的行銷趨勢與產業發展軌跡，整個數位生態系正處於一個由演算法衰退、生成式 AI 崛起與第一方數據為王的歷史轉捩點。單純依靠外部公域流量紅利，以及將 LINE 視為廉價廣播工具的粗放式營運時代已經徹底終結。面對高達 40% 的平均封鎖率、暴增的顧客獲客成本，以及更加嚴謹精細的訊息計費結構，企業必須以壯士斷腕的決心，重塑其私域流量的管理思維。<br><br>
+                        未來的商業競爭優勢，將毫無懸念地屬於那些能夠將 LINE 官方帳號從「推播渠道」成功轉型為<strong>「超級口袋數位中樞」</strong>的企業。
+                    </p>
+                    
+                    <h3 class="text-2xl font-bold mb-6 text-green-300">轉型藍圖的五大戰略部署：</h3>
+                    <div class="space-y-5 mb-10">
+                        <div class="flex gap-5 items-start bg-white/10 p-5 rounded-2xl backdrop-blur-sm border border-white/10 hover:bg-white/20 transition-all">
+                            <div class="text-3xl font-black text-green-400 opacity-90 drop-shadow-md">01</div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-1">精準的資源配置</h4>
+                                <p class="text-gray-300 text-sm leading-relaxed">重新評估帳號盾牌層級，並果斷升級「聊天進階方案」，確保企業在第一線擁有充足的標籤彈藥與長效的對話數據留存能力。</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-5 items-start bg-white/10 p-5 rounded-2xl backdrop-blur-sm border border-white/10 hover:bg-white/20 transition-all">
+                            <div class="text-3xl font-black text-green-400 opacity-90 drop-shadow-md">02</div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-1">數據中台與 AI 賦能</h4>
+                                <p class="text-gray-300 text-sm leading-relaxed">拋棄過時的屬性分類，建構基於行為預測的動態標籤體系 (CDP)。導入 AI 運算的 IPT 模型，嚴格遵守「黃金回購期」的推播紀律，以數據驅動的靜默與喚醒，徹底解決封鎖率危機。</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-5 items-start bg-white/10 p-5 rounded-2xl backdrop-blur-sm border border-white/10 hover:bg-white/20 transition-all">
+                            <div class="text-3xl font-black text-green-400 opacity-90 drop-shadow-md">03</div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-1">商務溝通的 3A 升級</h4>
+                                <p class="text-gray-300 text-sm leading-relaxed">積極擁抱 Agentic AI，將 LINE 內的互動模式從被動的問答，升級為具備邏輯推理、主動導購與跨渠道執行能力的 AI 代理服務，並透過 GEO 佈局確保在 AI 搜尋時代的能見度。</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-5 items-start bg-white/10 p-5 rounded-2xl backdrop-blur-sm border border-white/10 hover:bg-white/20 transition-all">
+                            <div class="text-3xl font-black text-green-400 opacity-90 drop-shadow-md">04</div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-1">打造零斷點的 OMO 迴圈</h4>
+                                <p class="text-gray-300 text-sm leading-relaxed">善用免抽成的「開店幫手」建構一站式社群電商；透過 LINE MINI App 與 LINE Touch 裝置，無縫縫合實體與數位的體驗裂痕。</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-5 items-start bg-white/10 p-5 rounded-2xl backdrop-blur-sm border border-white/10 hover:bg-white/20 transition-all">
+                            <div class="text-3xl font-black text-green-400 opacity-90 drop-shadow-md">05</div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-1">注入情緒價值</h4>
+                                <p class="text-gray-300 text-sm leading-relaxed">在冰冷的自動化旅程中，巧妙揉合遊戲化機制與 IP 跨界合作，提供真誠的陪伴與情緒共鳴，將短期的交易轉化為長期的情感羈絆。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-r from-green-800/80 to-transparent p-6 rounded-2xl border-l-4 border-green-400">
+                        <p class="text-white text-base leading-relaxed italic font-medium">
+                            「在這場不進則退的數位軍備競賽中，行銷科技 (MarTech) 與人工智慧只是賦能的基礎載體。真正的決勝關鍵，在於品牌是否能透過深度的數據洞察，在最正確的微時刻，以消費者最感舒適且不被打擾的姿態，傳遞具備高度個人化、情緒價值與實質商業利益的卓越體驗。透過建構這個由 AI 驅動、數據迴圈支持且充滿品牌溫度的強韌數位護城河，企業必能在變幻莫測的 2026 年市場環境中，穩健驅動 LTV 飛輪，實現可持續的長遠增長。」
+                        </p>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderIntro() {
+            return `
+            <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
+                <div class="flex flex-col md:flex-row items-center gap-8 mb-8 border-b pb-8">
+                    <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" class="w-40 h-40 rounded-full border-4 border-green-500 shadow-xl object-cover">
+                    <div class="text-center md:text-left">
+                        <h2 class="text-3xl font-black text-gray-900 mb-2">TONY 楊文澤 老師</h2>
+                        <p class="text-green-600 font-bold text-lg">資深數位行銷科技顧問 / 生成式 AI 創作者 / 創業導師</p>
+                    </div>
+                </div>
+                <div class="space-y-6 text-gray-700">
+                    <div>
+                        <h3 class="font-bold text-xl mb-3 flex items-center"><i class="fa-solid fa-briefcase text-green-500 mr-2"></i>現職 Current</h3>
+                        <ul class="list-disc pl-6 space-y-1">
+                            <li>龍華科大 數位行銷講師</li>
+                            <li>智策慧 品牌行銷科技顧問</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-xl mb-3 flex items-center"><i class="fa-solid fa-star text-green-500 mr-2"></i>經歷 Experience</h3>
+                        <ul class="list-disc pl-6 space-y-1">
+                            <li>脈動心聯股份有限公司 創辦人暨執行長</li>
+                            <li>宏碁集團建碁 AOPEN 整合營銷處處長 / 全球品牌行銷總監 / 企業發言人</li>
+                            <li>台灣數位看板多媒體聯盟 (DSMA) 副會長</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-xl mb-3 flex items-center"><i class="fa-solid fa-graduation-cap text-green-500 mr-2"></i>學歷 Education</h3>
+                        <ul class="list-disc pl-6 space-y-1">
+                            <li>台大 EMBA 商學組</li>
+                            <li>美國 Arizona State University 互動多媒體設計</li>
+                            <li>北科大 工業設計</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-xl mb-3 flex items-center"><i class="fa-solid fa-chalkboard-user text-green-500 mr-2"></i>專家授課經歷</h3>
+                        <ul class="list-disc pl-6 space-y-1">
+                            <li>CPC 生產力中心 經營管理顧問師班 / 中小企業成長創價能量 講師</li>
+                            <li>台大 EMBA / 長榮 EMBA / 北科大 / 政大 / 世新 業師</li>
+                            <li>2021 MarTech 行銷科技行銷長認證班 講師</li>
+                            <li>2021/2024/2025 T大使與產業尖兵 講師</li>
+                            <li>2025 新光人壽 AI 工具應用 企業內訓講師</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        function renderTasks() {
+            const data = appState.tasks;
+            return `
+            <div class="bg-gradient-to-r from-green-50 to-white p-8 rounded-2xl border border-green-200 shadow-sm">
+                <h2 class="text-3xl font-black text-green-800 mb-2"><i class="fa-solid fa-laptop-code mr-2"></i>AI 戰略實作任務</h2>
+                <p class="text-gray-600 mb-6">請輸入您的品牌資訊並上傳背景資料，讓 AI 顧問為您生成客製化的 LINE OA 私域戰略規劃。</p>
+                
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">品牌/企業名稱</label>
+                        <input type="text" id="task-brand" value="${data.brand || ''}" class="w-full border border-gray-300 rounded-lg p-2" placeholder="例如：某某連鎖火鍋店">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">目標客群 (TA)</label>
+                        <input type="text" id="task-ta" value="${data.ta || ''}" class="w-full border border-gray-300 rounded-lg p-2" placeholder="例如：25-40歲重視CP值的家庭客">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">目前最大痛點</label>
+                        <textarea id="task-painpoint" class="w-full border border-gray-300 rounded-lg p-2" rows="2" placeholder="例如：LINE 群發封鎖率高達30%、回購率低">${data.painpoint || ''}</textarea>
+                    </div>
+                    
+                    <div class="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                        <label class="block text-sm font-bold text-gray-700 mb-2"><i class="fa-solid fa-paperclip mr-1"></i>補充資料上傳 (支援 PDF, Word, Excel, CSV, 圖片, 音檔)</label>
+                        <input type="file" id="task-files" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 mb-2">
+                        <p class="text-xs text-gray-500">Gemini 2.5 Pro 原生支援多模態。為確保最佳效果，建議上傳 PDF 或圖片。</p>
+                        
+                        <label class="block text-sm font-bold text-gray-700 mt-4 mb-1"><i class="fa-solid fa-link mr-1"></i>參考網址連結</label>
+                        <input type="text" id="task-links" value="${data.links || ''}" class="w-full border border-gray-300 rounded-lg p-2 text-sm" placeholder="貼上官網或競品網址...">
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="generateTaskProposal()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl shadow-md transition-colors flex items-center" id="task-btn">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> 讓 AI 生成專屬戰略報告
+                    </button>
+                    <div id="task-loading" class="hidden items-center text-green-600 font-bold">
+                        <i class="fa-solid fa-spinner fa-spin mr-2"></i> 分析數據中...
+                    </div>
+                </div>
+
+                <div id="task-result-container" class="mt-8 hidden">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-bold text-lg text-gray-800">產出報告：</h3>
+                        <div class="flex gap-2">
+                            <button onclick="copyToClipboard('task-result-content')" class="text-sm bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded"><i class="fa-regular fa-copy mr-1"></i>複製</button>
+                            <button onclick="exportDivToWord('task-result-content', '戰略報告')" class="text-sm bg-blue-100 text-blue-700 hover:bg-blue-200 px-3 py-1 rounded"><i class="fa-solid fa-file-word mr-1"></i>匯出 Word</button>
+                        </div>
+                    </div>
+                    <div id="task-result-content" class="p-6 bg-white border border-gray-200 rounded-xl prose max-w-none shadow-inner min-h-[200px]"></div>
+                </div>
+            </div>
+            `;
+        }
+
+        // --- 檔案處理與 Base64 轉換 ---
+        async function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function getFileParts() {
+            const fileInput = document.getElementById('task-files');
+            if (!fileInput || !fileInput.files.length) return [];
+            
+            const parts = [];
+            for (let file of fileInput.files) {
+                // Gemini API inlineData 支援 image, pdf, audio, video
+                let mimeType = file.type;
+                if (!mimeType) mimeType = "application/octet-stream"; // 預設
+                // 若為純文字/CSV，直接讀文字
+                if (file.name.endsWith('.csv') || file.name.endsWith('.txt')) {
+                    const text = await file.text();
+                    parts.push({ text: `\n[附件資料 ${file.name}]:\n${text}\n` });
+                } else {
+                    try {
+                        const base64Data = await fileToBase64(file);
+                        parts.push({
+                            inlineData: {
+                                mimeType: mimeType,
+                                data: base64Data
+                            }
+                        });
+                    } catch (e) {
+                        console.warn("檔案無法轉為 base64:", file.name);
+                        parts.push({ text: `\n(使用者上傳了檔案 ${file.name}，但無法解析內容)\n` });
+                    }
+                }
+            }
+            return parts;
+        }
+
+        // --- 任務提交與 Gemini 2.5 Pro API 呼叫 ---
+        async function generateTaskProposal() {
+            if (!geminiApiKey) { alert("請先於右上角輸入 Gemini API Key！"); return; }
+            
+            const brand = document.getElementById('task-brand').value;
+            const ta = document.getElementById('task-ta').value;
+            const painpoint = document.getElementById('task-painpoint').value;
+            const links = document.getElementById('task-links').value;
+
+            // 存檔
+            appState.tasks = { brand, ta, painpoint, links };
+            saveAppData();
+
+            const promptText = `
+                你現在是資深顧問 TONY 老師。請根據以下客戶資訊與上傳的附件資料，
+                融合《2026 LINE OA 私域流量戰略研究報告》的核心觀點（如 IPT模型、開店幫手、3A商務轉型、CDP飛輪等），
+                為這家企業撰寫一份專屬的「LINE OA 戰略行動方案」。
+                
+                品牌名稱：${brand}
+                目標客群：${ta}
+                目前痛點：${painpoint}
+                參考網址：${links}
+                
+                請以 Markdown 格式排版，內容需包含：
+                1. 痛點診斷分析
+                2. LINE OA 帳號定位與分眾策略建議
+                3. 具體可行的 OMO/自動化旅程行動方案
+            `;
+
+            document.getElementById('task-btn').classList.add('hidden');
+            document.getElementById('task-loading').classList.remove('hidden');
+            document.getElementById('task-result-container').classList.add('hidden');
+
+            try {
+                const fileParts = await getFileParts();
+                const contents = [{
+                    role: "user",
+                    parts: [{ text: promptText }, ...fileParts]
+                }];
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=${geminiApiKey}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents, systemInstruction: { parts: [{ text: systemPrompt }] } })
+                });
+
+                const result = await response.json();
+                if (result.error) throw new Error(result.error.message);
+                
+                const replyText = result.candidates[0].content.parts[0].text;
+                document.getElementById('task-result-content').innerHTML = marked.parse(replyText);
+                document.getElementById('task-result-container').classList.remove('hidden');
+
+            } catch (error) {
+                console.error(error);
+                alert("生成失敗：" + error.message);
+            } finally {
+                document.getElementById('task-btn').classList.remove('hidden');
+                document.getElementById('task-loading').classList.add('hidden');
+            }
+        }
+
+        function toggleChatbot() {
+            const container = document.getElementById('chatbot-container');
+            const btn = document.getElementById('chatbot-toggle-btn');
+            if (container.classList.contains('hidden')) {
+                container.classList.remove('hidden');
+                btn.classList.add('hidden');
+                setTimeout(() => scrollChatToBottom(), 100);
+            } else {
+                container.classList.add('hidden');
+                btn.classList.remove('hidden');
+            }
+        }
+
+        function renderChatMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = appState.chatHistory.map(msg => `
+                <div class="flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+                    <div class="flex gap-2 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}">
+                        <div class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center shadow-sm ${msg.role === 'user' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white'}">
+                            <i class="fa-solid ${msg.role === 'user' ? 'fa-user' : 'fa-robot'}"></i>
+                        </div>
+                        <div class="p-3 rounded-2xl text-sm leading-relaxed ${
+                            msg.role === 'user' 
+                                ? 'bg-blue-600 text-white rounded-tr-none shadow-md' 
+                                : 'bg-white border border-gray-200 text-gray-800 shadow-sm rounded-tl-none markdown-body'
+                        }">
+                            ${msg.role === 'model' ? marked.parse(msg.text) : msg.text}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            scrollChatToBottom();
+        }
+
+        function scrollChatToBottom() {
+            const container = document.getElementById('chat-messages');
+            if(container) container.scrollTop = container.scrollHeight;
+        }
+
+        function handleChatInputKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+            }
+        }
+
+        async function sendChatMessage() {
+            if (!geminiApiKey) { alert("請先於頂端輸入 Gemini API Key！"); return; }
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // 新增使用者訊息
+            appState.chatHistory.push({ role: 'user', text });
+            input.value = '';
+            saveAppData();
+            renderChatMessages();
+
+            // 新增 Loading 狀態
+            const container = document.getElementById('chat-messages');
+            container.innerHTML += `
+                <div class="flex justify-start" id="chat-loading-indicator">
+                    <div class="flex gap-2 max-w-[85%]">
+                        <div class="shrink-0 w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center shadow-sm"><i class="fa-solid fa-robot"></i></div>
+                        <div class="p-3 bg-white border border-gray-200 shadow-sm rounded-2xl rounded-tl-none flex items-center gap-2 text-gray-500">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i> 思考中...
+                        </div>
+                    </div>
+                </div>
+            `;
+            scrollChatToBottom();
+
+            try {
+                // 建構 API Payload
+                const contents = appState.chatHistory.map(msg => ({
+                    role: msg.role === 'model' ? 'model' : 'user',
+                    parts: [{ text: msg.text }]
+                }));
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=${geminiApiKey}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents, systemInstruction: { parts: [{ text: systemPrompt }] } })
+                });
+
+                const result = await response.json();
+                if (result.error) throw new Error(result.error.message);
+                
+                const replyText = result.candidates[0].content.parts[0].text;
+                appState.chatHistory.push({ role: 'model', text: replyText });
+            } catch (error) {
+                console.error(error);
+                appState.chatHistory.push({ role: 'model', text: "抱歉，API 連線發生錯誤：" + error.message });
+            } finally {
+                saveAppData();
+                renderChatMessages();
+            }
+        }
+
+        function copyToClipboard(elementId) {
+            const el = document.getElementById(elementId);
+            const text = el.innerText;
+            navigator.clipboard.writeText(text).then(() => alert("已複製到剪貼簿！"));
+        }
+
+        function exportDivToWord(elementId, filename) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            // 替換換行為 br，確保 Word 能識別
+            let htmlContent = el.innerHTML;
+            const preHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export</title><style>body { font-family: 'Microsoft JhengHei', sans-serif; }</style></head><body>`;
+            const postHtml = "</body></html>";
+            const html = preHtml + htmlContent + postHtml;
+            
+            const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+            const url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename + '_' + new Date().getTime() + '.doc';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function exportChatToWord() {
+            // 將對話紀錄轉為簡單的 HTML 供匯出
+            let htmlContent = '<h2>TONY 顧問 AI 助理 對話紀錄</h2>';
+            appState.chatHistory.forEach(msg => {
+                const roleName = msg.role === 'user' ? '我' : 'TONY 助理';
+                const color = msg.role === 'user' ? 'blue' : 'green';
+                htmlContent += `<p style="color: ${color}; font-weight: bold;">${roleName}:</p>`;
+                htmlContent += `<div>${marked.parse(msg.text)}</div><hr>`;
+            });
+            
+            const wrapper = document.createElement('div');
+            wrapper.id = 'temp-export-chat';
+            wrapper.innerHTML = htmlContent;
+            document.body.appendChild(wrapper);
+            exportDivToWord('temp-export-chat', 'AI顧問對話紀錄');
+            document.body.removeChild(wrapper);
+        }
+
+        function makeDraggable(elmnt, header) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            header.onmousedown = dragMouseDown;
+
+            function dragMouseDown(e) {
+                e = e || window.event;
+                e.preventDefault();
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+            }
+
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                
+                // 確保視窗不會被拖出畫面
+                let newTop = elmnt.offsetTop - pos2;
+                let newLeft = elmnt.offsetLeft - pos1;
+                
+                if (newTop < 0) newTop = 0;
+                if (newLeft < 0) newLeft = 0;
+                if (newTop + elmnt.offsetHeight > window.innerHeight) newTop = window.innerHeight - elmnt.offsetHeight;
+                if (newLeft + elmnt.offsetWidth > window.innerWidth) newLeft = window.innerWidth - elmnt.offsetWidth;
+
+                elmnt.style.top = newTop + "px";
+                elmnt.style.left = newLeft + "px";
+                elmnt.style.bottom = 'auto'; // 取消底邊對齊
+                elmnt.style.right = 'auto';
+            }
+
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+    </script>
+</body>
+</html>
